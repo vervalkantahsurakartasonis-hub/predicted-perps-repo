@@ -42,11 +42,16 @@ def api(base, key, path, payload=None):
                   headers={"Accept": "application/json", "User-Agent": UA,
                            "Content-Type": "application/json",
                            "Authorization": f"Bearer {key}"})
-    try:
-        with urlopen(req, timeout=30) as r:
-            return json.loads(r.read().decode())
-    except HTTPError as e:
-        raise RuntimeError(f"HTTP {e.code} {path}: {e.read().decode(errors='replace')[:300]}") from e
+    for attempt in range(3 if payload is None else 1):  # retry reads only, never orders
+        try:
+            with urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode())
+        except HTTPError as e:
+            raise RuntimeError(f"HTTP {e.code} {path}: {e.read().decode(errors='replace')[:300]}") from e
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2)
 
 
 def hl(payload):
