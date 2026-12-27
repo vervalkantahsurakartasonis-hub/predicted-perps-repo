@@ -2,7 +2,8 @@
 
 Runs outside the sandbox on the entrant's machine against https://api.predicted.gg.
 Strategy (built for MPPM gamma=10, which heavily penalises variance/liquidation):
-- Universe: liquid majors BTC/ETH/SOL/XRP/DOGE perpetuals (asset_class=crypto).
+- Universe: the seven listed perpetuals BTC/ETH/SOL/XRP/HYPE/NEAR/ZEC
+  (asset_class=crypto; verified via GET /v1/instruments?instrument_type=perp).
 - Signal: blended 6h + 24h momentum from Hyperliquid public hourly candles,
   cross-sectionally ranked; long the strongest, short the weakest.
 - Sizing: gross target <= 30% of equity (effective leverage well under 1x,
@@ -25,7 +26,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 UA = "predicted-perps-week-01-starter"
-COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE"]
+COINS = ["BTC", "ETH", "SOL", "XRP", "HYPE", "NEAR", "ZEC"]
 GROSS_FRAC = 0.30
 PER_SYMBOL_FRAC = 0.12
 MIN_DELTA_FRAC = 0.015
@@ -131,7 +132,7 @@ def main() -> int:
         current = qty * price
         target = targets.get(coin, 0.0)
         # Stop-loss / take-profit on reported entry price, if available.
-        entry = float(pos.get("avg_price") or pos.get("entry_price") or pos.get("average_price") or 0)
+        entry = float(pos.get("avg_cost") or pos.get("avg_price") or pos.get("entry_price") or 0)
         if qty != 0 and entry > 0:
             pnl_frac = (price / entry - 1) * (1 if qty > 0 else -1)
             if pnl_frac <= -STOP_LOSS:
